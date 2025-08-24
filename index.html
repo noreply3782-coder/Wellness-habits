@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wellness Habit Tracker</title>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;margin:16px;line-height:1.4}
+  h1{font-size:22px;margin:8px 0 12px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tab{padding:8px 12px;border:1px solid #ccc;border-radius:8px;cursor:pointer}
+  .tab.active{background:#007AFF;color:#fff;border-color:#007AFF}
+  .section{margin:14px 0}
+  .grid{overflow:auto;border:1px solid #e1e1e1;border-radius:10px}
+  table{border-collapse:collapse;width:100%}
+  th,td{border-bottom:1px solid #eee;padding:8px;text-align:left;white-space:nowrap}
+  th:first-child,td:first-child{position:sticky;left:0;background:#fff}
+  .rowhead{font-weight:600}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  button{padding:8px 12px;border-radius:8px;border:1px solid #ccc;background:#fafafa;cursor:pointer}
+  button.primary{background:#007AFF;color:#fff;border-color:#007AFF}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#f2f2f7;border:1px solid #e5e5ea;font-size:12px;margin-left:6px}
+  .hint{font-size:12px;color:#6e6e73}
+  .checkbox{width:18px;height:18px}
+</style>
+</head>
+<body>
+<h1>Wellness Habit Tracker<span class="pill" id="weekLabel"></span></h1>
+
+<div class="tabs">
+  <div class="tab active" data-view="daily">Daily</div>
+  <div class="tab" data-view="weekly">7-Day Grid</div>
+  <div class="tab" data-view="settings">Settings</div>
+</div>
+
+<div id="view-daily">
+  <div class="section">
+    <h3>Morning</h3>
+    <label><input type="checkbox" class="checkbox" data-key="mindfulness_morning"> Mindfulness 10 min</label><br>
+    <label><input type="checkbox" class="checkbox" data-key="cold_plunge"> Cold plunge/shower</label><br>
+    <label><input type="checkbox" class="checkbox" data-key="breakfast"> Healthy breakfast</label>
+  </div>
+  <div class="section">
+    <h3>Workday</h3>
+    <label><input type="checkbox" class="checkbox" data-key="breath_before_work"> Deep breathing before work</label><br>
+    <label><input type="checkbox" class="checkbox" data-key="between_patients"> Reset between patients</label><br>
+    <label><input type="checkbox" class="checkbox" data-key="lunch_walk"> 5-min reset walk at lunch</label><br>
+    <label><input type="checkbox" class="checkbox" data-key="balanced_lunch"> Balanced lunch</label>
+  </div>
+  <div class="section">
+    <h3>Evening</h3>
+    <label><input type="checkbox" class="checkbox" data-key="exercise"> Planned exercise/stretch</label><br>
+    <label><input type="checkbox" class="checkbox" data-key="balanced_dinner"> Balanced dinner</label><br>
+    <label><input type="checkbox" class="checkbox" data-key="evening_yoga"> Evening stretch or yoga</label><br>
+    <label><input type="checkbox" class="checkbox" data-key="no_screens"> No screens 30 min before bed</label><br>
+    <label><input type="checkbox" class="checkbox" data-key="sleep"> 7–8 hrs sleep</label>
+  </div>
+  <div class="section">
+    <h3>Daily Targets</h3>
+    <label><input type="checkbox" class="checkbox" data-key="water"> 2L water</label><br>
+    <label><input type="checkbox" class="checkbox" data-key="treat_limit"> ≤ 1 discretionary treat</label>
+  </div>
+</div>
+
+<div id="view-weekly" style="display:none">
+  <div class="grid">
+    <table id="weeklyTable">
+      <thead>
+        <tr>
+          <th>Habit</th>
+          <th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="view-settings" style="display:none">
+  <p><strong>Exercise schedule:</strong></p>
+  <ul>
+    <li>Mon: BodyPump + 10 km cycle</li>
+    <li>Tue: 30 min Spin</li>
+    <li>Wed: 5 km Run + 30 min Walk</li>
+    <li>Thu: BodyPump (or Rest)</li>
+    <li>Fri: 30 min Spin</li>
+    <li>Sat: 5 km Run</li>
+    <li>Sun: 10 km Run</li>
+  </ul>
+  <p><strong>Recovery:</strong> Wed Float/Infrared Sauna; Cold plunge/shower daily.</p>
+  <p class="hint">Progress is saved locally on this device only.</p>
+</div>
+
+<script>
+const HABITS=["mindfulness_morning","cold_plunge","breakfast","breath_before_work","between_patients","lunch_walk","balanced_lunch","exercise","balanced_dinner","evening_yoga","no_screens","sleep","water","treat_limit"];
+const HABIT_LABELS={mindfulness_morning:"Mindfulness",cold_plunge:"Cold plunge/shower",breakfast:"Healthy breakfast",breath_before_work:"Breathing before work",between_patients:"Reset between patients",lunch_walk:"5-min lunch walk",balanced_lunch:"Balanced lunch",exercise:"Exercise/stretch",balanced_dinner:"Balanced dinner",evening_yoga:"Evening stretch/yoga",no_screens:"No screens before bed",sleep:"7–8 hrs sleep",water:"2L water",treat_limit:"≤ 1 treat"};
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function getWeekStart(date=new Date()){const d=new Date(date);const day=d.getDay();const diff=(day===0?-6:1-day);d.setDate(d.getDate()+diff);d.setHours(0,0,0,0);return d}
+function ymd(d){return d.toISOString().slice(0,10)}
+const STORAGE_KEY="wellness_habits_v1";
+function loadData(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return null;return JSON.parse(raw)}catch(e){return null}}
+function saveData(data){localStorage.setItem(STORAGE_KEY,JSON.stringify(data))}
+function ensureWeek(){let data=loadData();const ws=ymd(getWeekStart());if(!data||data.weekStart!==ws){data={weekStart:ws,days:{}};const start=getWeekStart();for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=ymd(d);data.days[key]={};HABITS.forEach(h=>data.days[key][h]=false)}saveData(data)}return data}
+function loadTodayIntoDaily(){const data=ensureWeek();const todayKey=ymd(new Date());const today=data.days[todayKey]||{};document.querySelectorAll('#view-daily .checkbox').forEach(cb=>{cb.checked=!!today[cb.dataset.key]});}
+function saveToday(){const data=ensureWeek();const todayKey=ymd(new Date());if(!data.days[todayKey]){data.days[todayKey]={};HABITS.forEach(h=>data.days[todayKey][h]=false)}document.querySelectorAll('#view-daily .checkbox').forEach(cb=>{data.days[todayKey][cb.dataset.key]=cb.checked});saveData(data);}
+function buildWeeklyTable(){const data=ensureWeek();const tbody=document.querySelector('#weeklyTable tbody');tbody.innerHTML="";const start=getWeekStart();const dateKeys=[];for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);dateKeys.push(ymd(d))}HABITS.forEach(h=>{const tr=document.createElement('tr');const th=document.createElement('td');th.className="rowhead";th.textContent=HABIT_LABELS[h];tr.appendChild(th);dateKeys.forEach(dk=>{const td=document.createElement('td');const cb=document.createElement('input');cb.type="checkbox";cb.className="checkbox";cb.checked=!!data.days[dk][h];cb.addEventListener('change',()=>{const d=ensureWeek();d.days[dk][h]=cb.checked;saveData(d)});td.appendChild(cb);tr.appendChild(td)});tbody.appendChild(tr)})}
+function switchView(view){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===view));document.getElementById('view-daily').style.display=(view==="daily")?"block":"none";document.getElementById('view-weekly').style.display=(view==="weekly")?"block":"none";document.getElementById('view-settings').style.display=(view==="settings")?"block":"none";if(view==="weekly")buildWeeklyTable();}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>switchView(t.dataset.view)));
+ensureWeek();loadTodayIntoDaily();
+</script>
+</body>
+</html>
